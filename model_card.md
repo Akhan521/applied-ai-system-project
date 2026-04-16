@@ -2,13 +2,15 @@
 
 ## 1. Model Name
 
-**FlowFinder 1.0**
+**FlowFinder 2.0** (extended from FlowFinder 1.0)
 
 ---
 
 ## 2. Intended Use
 
 This recommender suggests five songs from a small catalog based on a user's preferred genre, mood, energy level, and a few other audio traits. It assumes one fixed taste profile per user and does not learn or adapt over time.
+
+In version 2.0, the system was extended with an integrated **reliability and testing system**. Each recommendation now includes a confidence score (0.0–1.0) that classifies the match strength as HIGH, MEDIUM, or LOW. The confidence level actively changes system behavior: low-confidence results are flagged as weak matches, and when average confidence drops below 0.5, the system suggests that the user broaden their preferences. An interactive CLI with input validation and guardrails was also added.
 
 ---
 
@@ -19,6 +21,8 @@ Each song has six features the system cares about: genre, mood, energy, valence 
 The system scores every song on a scale of 0 to 10. Genre and mood are yes-or-no checks. If the song's genre matches the user's favorite, it gets 3 points. If the mood matches, it gets 2 points. The remaining 5 points come from how close the song's numbers are to what the user wants. Energy matters most (up to 2.5 points), then valence and acousticness (1 point each), and finally tempo (half a point). After scoring all 20 songs, the system sorts them highest to lowest and returns the top five.
 
 We expanded the starter logic by adding valence, acousticness, and tempo as scoring dimensions. The original version only used genre, mood, and energy.
+
+In version 2.0, each recommendation is also assigned a confidence score computed as `score / 10.0`, clamped to [0.0, 1.0]. This confidence is classified into three levels: **HIGH** (>= 0.7), **MEDIUM** (0.5–0.7), and **LOW** (< 0.5). The classification feeds directly into the output logic — LOW confidence results are visually flagged, and if the average confidence of the top-5 results falls below 0.5, the system prints an adaptive suggestion to broaden preferences.
 
 ---
 
@@ -76,10 +80,56 @@ Expand the catalog with non-Western genres, different languages, and more songs 
 
 ---
 
-## 9. Personal Reflection
+## 9. Limitations and Biases
+
+- **Genre dominance**: Genre carries 30% of the maximum score (3 out of 10 points). A non-matching genre song needs near-perfect scores on every other dimension to compete with even a mediocre genre match. This creates a filter-bubble effect where a lofi listener will almost never see jazz or folk recommendations, even when those songs' energy and mood are a closer fit.
+- **Mood rigidity**: Mood is a binary match (2 points or zero). "Chill" and "relaxed" feel nearly identical to a listener, but the system treats them as completely unrelated. This creates hard boundaries around mood labels that don't reflect how people actually experience music.
+- **Western catalog bias**: All 20 songs represent Western genres and English-language music. Latin, African, Middle Eastern, and Asian music traditions are absent. The system cannot recommend what it does not contain, and this absence is itself a bias.
+- **No discovery mechanism**: The system only rewards closeness to existing preferences. A user will never be surprised by a song from an unfamiliar genre, which is exactly how real-world filter bubbles form.
+- **Small catalog**: With only 1–2 songs per genre, a genre match often pre-selects the winner before numerical scoring even begins.
+
+---
+
+## 10. Misuse Potential and Prevention
+
+This system could be misused if deployed as a real recommendation engine without disclosing its limitations. Specifically:
+
+- **Presenting low-confidence recommendations as authoritative**: Without the confidence flagging we built in v2.0, all five recommendations would appear equally valid, even when the system is essentially guessing. Prevention: the LOW confidence flag and adaptive tip are always shown.
+- **Reinforcing filter bubbles**: A user who only sees genre-matched songs never discovers new music. Prevention: we document this as a known limitation and suggest adding diversity penalties in future work.
+- **Cultural exclusion**: The Western-only catalog could make non-Western listeners feel their music doesn't exist or doesn't matter. Prevention: expand the catalog and acknowledge the gap in the model card.
+
+The system is an educational simulation and should not be used as a production recommender. Its scoring logic is transparent by design, which helps users understand and question its decisions rather than accepting them blindly.
+
+---
+
+## 11. What Surprised Us While Testing Reliability
+
+The most surprising finding was how cleanly the confidence scores separated good matches from bad ones without any tuning. We expected to need to adjust the HIGH/MEDIUM/LOW thresholds, but the natural clustering of scores made the initial thresholds (0.7 and 0.5) work immediately. Genre+mood matches consistently scored above 7.0 (confidence > 0.7), while mismatches clustered below 5.0 (confidence < 0.5).
+
+The test harness also revealed that the "Country Sad Edge Case" — a profile with contradictory preferences (high energy + sad mood) — produced a top confidence of 0.82 but an average confidence of only 0.55. This means the system is confident about its #1 pick but uncertain about the rest, which is exactly the right behavior for a contradictory input. We didn't design for this; it emerged from the scoring structure.
+
+Another surprise: the nonexistent genre test case (avg confidence 0.45) correctly triggered the adaptive tip, while the chill lo-fi case (avg confidence 0.77) did not. The confidence system accurately reflects catalog coverage without any explicit catalog-awareness logic.
+
+---
+
+## 12. AI Collaboration
+
+### Helpful suggestion
+
+Claude Code suggested using `dataclasses.asdict()` to bridge between the Song dataclass (used by the OOP interface) and the dictionary format (used by the functional `score_song()` function). This was cleaner than manually mapping fields and ensured that any future attribute additions would automatically flow through both interfaces.
+
+### Flawed suggestion
+
+Claude Code initially proposed implementing confidence scoring with a maximum score of 8.0 (because mood was disabled in v1.0's sensitivity experiment). This would have hard-coded an experimental state into the production logic, making the confidence scores meaningless once mood was re-enabled. We caught this during planning and corrected the max to 10.0 before implementation.
+
+---
+
+## 13. Personal Reflection
 
 Building this system made the "filter bubble" idea feel concrete instead of abstract. It was easy to see how a small scoring rule (like a 2-point mood bonus) can quietly lock a user into a narrow slice of the catalog. Even with only 20 songs, the recommender kept surfacing the same few tracks for each profile while ignoring songs that a real person might enjoy.
 
 The sensitivity experiment was the most revealing part. Removing one feature and watching the rankings shift showed that the system's confidence is fragile. Small weight changes produce big swings, which means the people who design these weights have a lot of hidden influence over what listeners hear. In a real music app with millions of songs, those design choices would be invisible to the user but would shape their entire listening experience.
 
-Using AI tools like Claude Code helped me explore this codebase more smoothly and helped me identify the core sections of each file to work on. I also found it to be a useful tool for debugging and testing the code. If I were to extend this project, I would add support for multiple taste profiles per user, as that I believe is the most natural extension of the project with the most practical use. In our simple use case, we resorted to sorting to produce our top K recommendations. It made me realize that we could still utilize simple algorithms like sorting and produce results that feel like recommendations (using scoring logic to rank the songs and then selecting the top K).
+Adding the confidence-driven reliability system in v2.0 changed my perspective on what "working" means for an AI system. A system that always returns results can feel functional, but a system that tells you when its results are unreliable is genuinely useful. The difference between FlowFinder 1.0 (which silently returned arbitrary results for unknown genres) and 2.0 (which flags those results as weak matches) is the difference between a system that hides its uncertainty and one that communicates it.
+
+Using AI tools like Claude Code helped me explore the codebase efficiently and structure the extension. The most valuable contribution was in test design — Claude suggested edge cases (like extreme mismatches and perfect matches) that I wouldn't have thought to test. In our simple use case, we resorted to sorting to produce our top K recommendations. It made me realize that even simple algorithms like sorting can produce results that feel like intelligent recommendations when paired with thoughtful scoring logic and transparent confidence reporting.
