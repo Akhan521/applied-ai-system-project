@@ -223,7 +223,7 @@ def recommend_songs(user_prefs: Dict, songs: List[Dict], k: int = 5) -> List[Tup
                      k, avg_conf, user_prefs["genre"], user_prefs["mood"])
         for song, total, conf, _ in results:
             if conf < CONFIDENCE_MEDIUM:
-                logger.warning("Low confidence (%.2f) for '%s' — match may be weak",
+                logger.warning("Low confidence (%.2f) for '%s' - match may be weak",
                                conf, song.get("title", "?"))
 
     return results

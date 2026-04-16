@@ -56,7 +56,7 @@ def run_interactive() -> None:
     songs = load_songs("data/songs.csv")
 
     print("\n" + "=" * 60)
-    print("  FLOWFINDER 2.0 — Interactive Mode")
+    print("  FLOWFINDER 2.0 - Interactive Mode")
     print("=" * 60)
     print(f"  Available genres: {', '.join(sorted(KNOWN_GENRES))}")
     print(f"  Available moods:  {', '.join(sorted(KNOWN_MOODS))}")

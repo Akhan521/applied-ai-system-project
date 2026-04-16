@@ -22,7 +22,7 @@ The system scores every song on a scale of 0 to 10. Genre and mood are yes-or-no
 
 We expanded the starter logic by adding valence, acousticness, and tempo as scoring dimensions. The original version only used genre, mood, and energy.
 
-In version 2.0, each recommendation is also assigned a confidence score computed as `score / 10.0`, clamped to [0.0, 1.0]. This confidence is classified into three levels: **HIGH** (>= 0.7), **MEDIUM** (0.5–0.7), and **LOW** (< 0.5). The classification feeds directly into the output logic — LOW confidence results are visually flagged, and if the average confidence of the top-5 results falls below 0.5, the system prints an adaptive suggestion to broaden preferences.
+In version 2.0, each recommendation is also assigned a confidence score computed as `score / 10.0`, clamped to [0.0, 1.0]. This confidence is classified into three levels: **HIGH** (>= 0.7), **MEDIUM** (0.5–0.7), and **LOW** (< 0.5). The classification feeds directly into the output logic - LOW confidence results are visually flagged, and if the average confidence of the top-5 results falls below 0.5, the system prints an adaptive suggestion to broaden preferences.
 
 ---
 
@@ -106,7 +106,7 @@ The system is an educational simulation and should not be used as a production r
 
 The most surprising finding was how cleanly the confidence scores separated good matches from bad ones without any tuning. We expected to need to adjust the HIGH/MEDIUM/LOW thresholds, but the natural clustering of scores made the initial thresholds (0.7 and 0.5) work immediately. Genre+mood matches consistently scored above 7.0 (confidence > 0.7), while mismatches clustered below 5.0 (confidence < 0.5).
 
-The test harness also revealed that the "Country Sad Edge Case" — a profile with contradictory preferences (high energy + sad mood) — produced a top confidence of 0.82 but an average confidence of only 0.55. This means the system is confident about its #1 pick but uncertain about the rest, which is exactly the right behavior for a contradictory input. We didn't design for this; it emerged from the scoring structure.
+The test harness also revealed that the "Country Sad Edge Case" - a profile with contradictory preferences (high energy + sad mood) - produced a top confidence of 0.82 but an average confidence of only 0.55. This means the system is confident about its #1 pick but uncertain about the rest, which is exactly the right behavior for a contradictory input. We didn't design for this; it emerged from the scoring structure.
 
 Another surprise: the nonexistent genre test case (avg confidence 0.45) correctly triggered the adaptive tip, while the chill lo-fi case (avg confidence 0.77) did not. The confidence system accurately reflects catalog coverage without any explicit catalog-awareness logic.
 
@@ -132,4 +132,4 @@ The sensitivity experiment was the most revealing part. Removing one feature and
 
 Adding the confidence-driven reliability system in v2.0 changed my perspective on what "working" means for an AI system. A system that always returns results can feel functional, but a system that tells you when its results are unreliable is genuinely useful. The difference between FlowFinder 1.0 (which silently returned arbitrary results for unknown genres) and 2.0 (which flags those results as weak matches) is the difference between a system that hides its uncertainty and one that communicates it.
 
-Using AI tools like Claude Code helped me explore the codebase efficiently and structure the extension. The most valuable contribution was in test design — Claude suggested edge cases (like extreme mismatches and perfect matches) that I wouldn't have thought to test. In our simple use case, we resorted to sorting to produce our top K recommendations. It made me realize that even simple algorithms like sorting can produce results that feel like intelligent recommendations when paired with thoughtful scoring logic and transparent confidence reporting.
+Using AI tools like Claude Code helped me explore the codebase efficiently and structure the extension. The most valuable contribution was in test design - Claude suggested edge cases (like extreme mismatches and perfect matches) that I wouldn't have thought to test. In our simple use case, we resorted to sorting to produce our top K recommendations. It made me realize that even simple algorithms like sorting can produce results that feel like intelligent recommendations when paired with thoughtful scoring logic and transparent confidence reporting.

@@ -1,4 +1,4 @@
-# FlowFinder 2.0 — System Architecture
+# FlowFinder 2.0 - System Architecture
 
 ```mermaid
 flowchart TD

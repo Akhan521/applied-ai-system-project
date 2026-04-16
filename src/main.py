@@ -1,5 +1,5 @@
 """
-Command line runner for FlowFinder 2.0 — Music Recommender Simulation.
+Command line runner for FlowFinder 2.0 - Music Recommender Simulation.
 
 Usage:
     python -m src.main               # run 3 hardcoded profiles

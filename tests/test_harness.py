@@ -3,7 +3,7 @@ Test harness for FlowFinder 2.0.
 
 Runs predefined user profiles through the recommendation pipeline and
 reports pass/fail, confidence scores, and a summary table. This is a
-standalone reliability check — run it with:
+standalone reliability check - run it with:
 
     python tests/test_harness.py
 """
@@ -54,7 +54,7 @@ def run_tests():
                 "genre": "reggaeton", "mood": "dreamy", "energy": 0.50,
                 "valence": 0.50, "acousticness": 0.50, "tempo_bpm": 100,
             },
-            "expected_top_genre": None,  # no expectation — genre doesn't exist
+            "expected_top_genre": None,  # no expectation - genre doesn't exist
             "min_confidence": 0.0,       # expect low confidence, just verify no crash
         },
         {
@@ -73,7 +73,7 @@ def run_tests():
     total_recs = 0
 
     print("\n" + "=" * 75)
-    print("  FLOWFINDER 2.0 — TEST HARNESS")
+    print("  FLOWFINDER 2.0 - TEST HARNESS")
     print("=" * 75)
 
     for tc in test_cases:
