@@ -346,9 +346,9 @@ The test harness revealed that edge cases (contradictory preferences, nonexisten
 
 ---
 
-## Loom Video
+## Video Walkthrough
 
-[Loom video link placeholder - replace with your code walkthrough recording]
+[Watch the FlowFinder 2.0 demo walkthrough](https://drive.google.com/file/d/1161wxm91uk3n1Cq_UCnKBpowhmjaiLMF/view?usp=sharing)
 
 ---
 
