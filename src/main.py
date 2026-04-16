@@ -1,22 +1,22 @@
 """
-Command line runner for the Music Recommender Simulation.
+Command line runner for FlowFinder 2.0 — Music Recommender Simulation.
 
-This file helps you quickly run and test your recommender.
-
-You will implement the functions in recommender.py:
-- load_songs
-- score_song
-- recommend_songs
+Usage:
+    python -m src.main               # run 3 hardcoded profiles
+    python -m src.main --interactive  # enter your own preferences
 """
 
+import argparse
+import logging
+
 try:
-    from recommender import load_songs, recommend_songs
+    from recommender import load_songs, recommend_songs, compute_confidence, confidence_level, CONFIDENCE_MEDIUM
 except ModuleNotFoundError:
-    from src.recommender import load_songs, recommend_songs
+    from src.recommender import load_songs, recommend_songs, compute_confidence, confidence_level, CONFIDENCE_MEDIUM
 
 
 def print_profile(label: str, prefs: dict, songs: list) -> None:
-    """Print a single user profile and its top-5 recommendations."""
+    """Print a single user profile and its top-5 recommendations with confidence."""
     print("\n" + "=" * 60)
     print(f"  PROFILE: {label}")
     print("=" * 60)
@@ -30,24 +30,59 @@ def print_profile(label: str, prefs: dict, songs: list) -> None:
     print(f"\n  TOP {len(recommendations)} RECOMMENDATIONS (out of {len(songs)} songs)")
     print("-" * 60)
 
-    for rank, (song, score, explanation) in enumerate(recommendations, start=1):
+    confidences = []
+    for rank, (song, score, conf, explanation) in enumerate(recommendations, start=1):
+        level = confidence_level(conf)
+        confidences.append(conf)
         bar_length = int(score / 10 * 30)
         bar = "#" * bar_length + "-" * (30 - bar_length)
+
+        flag = ""
+        if level == "LOW":
+            flag = "  ** WEAK MATCH **"
 
         print(f"\n  #{rank}  {song['title']}")
         print(f"       Artist: {song['artist']}  |  Genre: {song['genre']}  |  Mood: {song['mood']}")
         print(f"       Score:  {score:.2f} / 10.00  [{bar}]")
+        print(f"       Confidence: {conf:.2f} [{level}]{flag}")
         print(f"       Breakdown:")
         for reason in explanation.split("; "):
             print(f"         - {reason}")
+
+    # Adaptive suggestion when average confidence is low
+    if confidences:
+        avg_conf = sum(confidences) / len(confidences)
+        if avg_conf < CONFIDENCE_MEDIUM:
+            print("\n  " + "-" * 56)
+            print("  TIP: Your preferences may not match our catalog well.")
+            print("  Try broadening your genre or mood for better results.")
+            print("  " + "-" * 56)
+
     print("\n" + "=" * 60)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="FlowFinder 2.0 Music Recommender")
+    parser.add_argument("--interactive", action="store_true",
+                        help="Launch interactive mode to enter your own preferences")
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(name)s %(levelname)s %(message)s",
+    )
+
+    if args.interactive:
+        try:
+            from interactive import run_interactive
+        except ModuleNotFoundError:
+            from src.interactive import run_interactive
+        run_interactive()
+        return
+
     songs = load_songs("data/songs.csv")
 
     profiles = {
-        # 1. Baseline — the original chill lo-fi listener
         "Chill Lo-Fi Listener": {
             "genre": "lofi",
             "mood": "chill",
@@ -57,9 +92,6 @@ def main() -> None:
             "tempo_bpm": 78,
             "likes_acoustic": True,
         },
-        # 2. Adversarial — high energy contradicts sad mood;
-        #    tests whether numeric closeness can overpower a mood
-        #    mismatch and surface unexpected picks
         "EDGE: High Energy + Sad Mood": {
             "genre": "country",
             "mood": "sad",
@@ -69,11 +101,6 @@ def main() -> None:
             "tempo_bpm": 100,
             "likes_acoustic": True,
         },
-        # 3. Adversarial — genre & mood that don't exist in our
-        #    catalog; every song gets +0 for both categorical
-        #    features, so ranking depends entirely on numeric
-        #    closeness — exposes whether the algorithm degrades
-        #    gracefully or produces nonsensical results
         "EDGE: Nonexistent Genre & Mood": {
             "genre": "reggaeton",
             "mood": "dreamy",
